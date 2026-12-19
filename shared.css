@@ -1,0 +1,72 @@
+/* Tokens de marca: granate, Bricolage Grotesque y JetBrains Mono */
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root {
+  --burdeos: #6D2335;
+  --burdeos-vivo: #9B3A52;
+  --relleno: #6D2335;
+  --sobre-relleno: #FFFFFF;
+  --rosa: #D9A3B1;
+  --papel: #FCF9FA;
+  --superficie: #FFFFFF;
+  --tinta: #2A171D;
+  --tinta-suave: #6E5A60;
+  --linea: #EADDE1;
+  --sans: 'Bricolage Grotesque', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --burdeos: #E58AA2;
+  --burdeos-vivo: #F2B3C3;
+  --relleno: #8A2A43;
+  --sobre-relleno: #FFF4F7;
+  --rosa: #7A3A4B;
+  --papel: #170E11;
+  --superficie: #21141A;
+  --tinta: #F2E6EA;
+  --tinta-suave: #B79EA6;
+  --linea: #3A2229;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  font-family: var(--sans);
+  background: var(--papel);
+  color: var(--tinta);
+  font-size: 18px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  transition: background .3s, color .3s;
+}
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--burdeos-vivo); outline-offset: 3px; border-radius: 4px; }
+
+/* Barra superior */
+.nav {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: 28px;
+  padding: 14px clamp(20px, 5vw, 64px);
+  background: color-mix(in srgb, var(--papel) 85%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--linea);
+}
+.nav .marca { font-weight: 700; text-decoration: none; letter-spacing: -.01em; margin-right: auto; }
+.nav .marca span { color: var(--burdeos); }
+.nav a.item { text-decoration: none; font-size: 15px; color: var(--tinta-suave); }
+.nav a.item:hover { color: var(--burdeos); }
+.tema {
+  border: 1px solid var(--linea); background: var(--superficie); color: var(--tinta);
+  font: 500 14px var(--sans); padding: 6px 12px; border-radius: 999px; cursor: pointer;
+}
+
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 64px); }
+.mono { font-family: var(--mono); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}

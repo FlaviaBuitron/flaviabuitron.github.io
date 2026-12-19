@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flavia Buitrón Canales · Datos e IA</title>
+<meta name="description" content="Flavia Buitrón Canales, estudiante de Ingeniería en Sistemas de Datos en la UPM. Diseño agentes de IA con LLMs y RAG. CV, vídeo CV, proyectos, blog y contacto.">
+<meta name="author" content="Flavia Buitrón Canales">
+<meta property="og:title" content="Flavia Buitrón Canales · Datos e IA">
+<meta property="og:description" content="Pregúntale a mi agente: un portfolio con RAG, grafo de conocimiento y proyectos de IA aplicada.">
+<meta property="og:image" content="assets/flavia.jpg">
+<meta name="theme-color" content="#6D2335">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236D2335'/%3E%3Ctext x='32' y='43' font-family='Arial' font-weight='700' font-size='30' text-anchor='middle' fill='%23fff'%3EFB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="shared.css">
+<script src="shared.js"></script>
+<style>
+  /* ---------- Hero ---------- */
+  .hero { position: relative; overflow: hidden; padding: 64px 0 96px; }
+  .hero > canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .hero .wrap { position: relative; z-index: 1; }
+  .yo { display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: end; margin-bottom: 56px; }
+  .yo h1 {
+    font-size: clamp(48px, 8.4vw, 112px); line-height: .92; letter-spacing: -.04em; font-weight: 780;
+    text-shadow: 0 0 28px var(--papel), 0 0 4px var(--papel);
+  }
+  .yo p { font-size: 21px; max-width: 40ch; margin-top: 18px; text-shadow: 0 0 12px var(--papel); }
+  .yo img { width: 210px; aspect-ratio: 5/6; object-fit: cover; border-radius: 20px; border: 1px solid var(--linea); }
+  @media (max-width: 760px) { .yo { grid-template-columns: 1fr; } .yo img { width: 150px; order: -1; } }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+  .tool {
+    font: 13.5px var(--mono); text-decoration: none; padding: 8px 12px; border-radius: 8px;
+    border: 1px solid var(--burdeos); color: var(--burdeos); background: var(--papel);
+  }
+  .tool:hover, .tool.prim { background: var(--relleno); border-color: var(--relleno); color: var(--sobre-relleno); }
+
+  /* ---------- Demo: chat + mente ---------- */
+  .demo { display: grid; grid-template-columns: 200px 1fr 1fr; gap: 20px; width: min(1400px, calc(100vw - 48px)); position: relative; left: 50%; transform: translateX(-50%); }
+  @media (max-width: 1100px) { .demo { grid-template-columns: 220px 1fr; } .demo .panel.mente-panel { grid-column: 1 / -1; } }
+  @media (max-width: 700px) { .demo { grid-template-columns: 1fr; } }
+  .panel { background: var(--superficie); border: 1px solid var(--linea); border-radius: 20px; display: flex; flex-direction: column; min-height: 540px; overflow: hidden; }
+  .panel-cab { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--linea); }
+  .panel-cab b { font-size: 16px; }
+  .panel-cab small { font: 12px var(--mono); color: var(--tinta-suave); }
+  .vivo::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--burdeos); margin-right: 8px; vertical-align: 1px; }
+  .vivo.on::before { animation: pulso 1s infinite; }
+  @keyframes pulso { 50% { opacity: .2; } }
+
+  .chat { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .msg { max-width: 88%; padding: 12px 16px; border-radius: 16px; font-size: 16.5px; line-height: 1.5; }
+  .msg.user { align-self: flex-end; background: var(--relleno); color: var(--sobre-relleno); border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: var(--papel); border: 1px solid var(--linea); border-bottom-left-radius: 4px; }
+  .traza { align-self: flex-start; font: 13px/1.6 var(--mono); color: var(--tinta-suave); padding-left: 12px; border-left: 2px solid var(--linea); }
+  .traza .a { color: var(--burdeos); font-weight: 600; }
+  sup.c { font: 600 11px var(--mono); color: var(--burdeos); }
+  .msg.bot a { color: var(--burdeos); }
+  /* Columna de preguntas */
+  .chips { list-style: none; display: flex; flex-direction: column; padding: 8px 0; }
+  .chip {
+    width: 100%; text-align: left; font: 15px/1.35 var(--sans); padding: 11px 20px; cursor: pointer;
+    border: 0; border-left: 3px solid transparent; background: none; color: var(--tinta-suave);
+    transition: color .2s, background .2s, border-color .2s;
+  }
+  .chip:hover { color: var(--tinta); background: var(--papel); }
+  .chip:disabled { cursor: default; }
+  .chip:disabled:not([aria-pressed="true"]) { opacity: .5; }
+  .chip[aria-pressed="true"] { border-left-color: var(--burdeos); color: var(--burdeos); background: var(--papel); font-weight: 600; }
+  @media (max-width: 700px) {
+    .chips { flex-direction: row; overflow-x: auto; gap: 8px; padding: 12px 16px; }
+    .chip { width: auto; flex: none; border: 1px solid var(--linea); border-radius: 999px; padding: 7px 12px; font-size: 14px; }
+    .chip[aria-pressed="true"] { border-color: var(--burdeos); }
+  }
+
+  /* La mente: recuerdos como puntos de luz */
+  .mente-cab { font: 14px var(--mono); color: var(--burdeos); }
+  .mente-cab .puntos::after { content: ""; animation: susp 1.2s steps(4) infinite; }
+  @keyframes susp { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+  .mente { position: relative; flex: 1; min-height: 300px; }
+  .mente canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .recuperados { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 0 16px 16px; min-height: 150px; }
+  @media (max-width: 560px) { .recuperados { grid-template-columns: 1fr; } }
+  .frag {
+    border: 1px solid var(--linea); border-radius: 10px; padding: 8px 10px; background: var(--papel);
+    opacity: 0; transform: translateY(6px); transition: opacity .4s, transform .4s;
+  }
+  .frag.in { opacity: 1; transform: none; }
+  .frag { min-width: 0; overflow-wrap: anywhere; }
+  .frag { display: flex; gap: 10px; align-items: baseline; padding: 6px 10px; }
+  .frag .s { font: 600 11.5px var(--mono); color: var(--burdeos); flex: none; }
+  .frag p { font-size: 13px; line-height: 1.35; }
+
+  /* ---------- Secciones ---------- */
+  section.sec { padding: 104px 0; border-top: 1px solid var(--linea); }
+  .sec h2 { font-size: clamp(40px, 6vw, 76px); letter-spacing: -.035em; line-height: 1; font-weight: 760; margin-bottom: 40px; }
+
+
+  /* Recuerdos: tira de fotos en movimiento continuo */
+  #recuerdos h2 { margin-bottom: 14px; }
+  .rec-intro { font-size: 19px; line-height: 1.5; color: var(--tinta-suave); max-width: 52ch; margin-bottom: 44px; }
+  .tira { position: relative; left: 50%; transform: translateX(-50%); width: 100vw; overflow: hidden; padding: 18px 0 30px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .tira-pista { display: flex; gap: 28px; width: max-content; animation: deslizar 60s linear infinite; }
+  .tira:hover .tira-pista, .tira:focus-within .tira-pista { animation-play-state: paused; }
+  @keyframes deslizar { to { transform: translateX(calc(-50% - 14px)); } }
+  .recuerdo { margin: 0; flex: none; position: relative; height: 340px; border-radius: 14px; overflow: hidden; background: var(--superficie);
+    border: 1px solid var(--linea); transition: transform .5s cubic-bezier(.2,.8,.2,1), box-shadow .5s; }
+  .recuerdo:nth-child(odd) { transform: translateY(-10px) rotate(-1.2deg); }
+  .recuerdo:nth-child(even) { transform: translateY(10px) rotate(1deg); }
+  .recuerdo:hover { transform: translateY(-14px) scale(1.04); box-shadow: 0 30px 60px -30px #000; z-index: 2; }
+  .recuerdo img { height: 100%; width: auto; display: block; filter: saturate(.9); transition: filter .5s; }
+  .recuerdo:hover img { filter: none; }
+  .recuerdo figcaption { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 8px 12px; border-radius: 10px; font-size: 14px; line-height: 1.3;
+    background: color-mix(in srgb, var(--papel) 88%, transparent); color: var(--tinta); backdrop-filter: blur(6px); }
+  .recuerdo figcaption small { display: block; font: 11.5px var(--mono); color: var(--burdeos); margin-bottom: 2px; }
+  @media (max-width: 700px) { .recuerdo { height: 240px; } }
+  @media (prefers-reduced-motion: reduce) { .tira { overflow-x: auto; } .tira-pista { animation: none; } }
+
+  /* Memoria: grafo de conocimiento en tres niveles */
+  .grafo { position: relative; aspect-ratio: 16 / 10.6; margin-top: 30px; margin-bottom: 30px;
+    background:
+      radial-gradient(ellipse 30% 34% at 20% 24%, color-mix(in srgb, var(--burdeos) 7%, transparent), transparent 70%),
+      radial-gradient(ellipse 26% 30% at 80% 20%, color-mix(in srgb, var(--burdeos) 7%, transparent), transparent 70%),
+      radial-gradient(ellipse 28% 32% at 22% 78%, color-mix(in srgb, var(--burdeos) 7%, transparent), transparent 70%),
+      radial-gradient(ellipse 30% 32% at 80% 76%, color-mix(in srgb, var(--burdeos) 7%, transparent), transparent 70%); }
+  .zona { position: absolute; font: 600 12px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--burdeos); opacity: 0; transition: opacity .8s .3s; }
+  .zona.der { transform: translateX(-100%); }
+  .grafo.visible .zona { opacity: .85; }
+  .grafo.foco .zona { opacity: .3; }
+  .grafo svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .grafo line { stroke: var(--rosa); transition: stroke .4s, stroke-width .4s, opacity .4s; }
+  .grafo line.t1 { stroke-width: 1.6; }
+  .grafo line.t2 { stroke-width: 1.1; opacity: .75; }
+  .grafo line.t3 { stroke: var(--linea); stroke-width: 1; stroke-dasharray: 3 4; opacity: .7; }
+  .grafo line.activa { stroke: var(--burdeos); stroke-width: 2.4; opacity: 1; }
+  .grafo circle.senal { fill: var(--burdeos); transition: opacity .4s; }
+  .nodo {
+    position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; text-align: center;
+    width: 170px; opacity: 0; transition: opacity .6s; cursor: default;
+  }
+  .grafo.visible .nodo { opacity: 1; }
+  .nodo .c {
+    border-radius: 50%; display: grid; place-items: center; position: relative;
+    background: var(--superficie); border: 1.5px solid var(--burdeos); color: var(--burdeos);
+    transition: transform .4s, box-shadow .4s, opacity .4s;
+  }
+  .nodo.t1 .c { width: 66px; height: 66px; font: 700 15px var(--sans); }
+  .nodo.t1 b { font-size: 15.5px; margin-top: 8px; line-height: 1.2; }
+  .nodo.t1 small { font-size: 13px; color: var(--tinta-suave); line-height: 1.3; }
+  .nodo.t2 .c { width: 40px; height: 40px; font: 600 12px var(--sans); border-color: var(--rosa); color: var(--tinta-suave); }
+  .nodo.t2 b { font-size: 13px; font-weight: 500; margin-top: 6px; color: var(--tinta-suave); line-height: 1.2; }
+  .nodo.t2 small { display: none; }
+  .nodo.t3 .c { width: 12px; height: 12px; border: 0; background: var(--rosa); }
+  .nodo.t3.lugar .c { border-radius: 3px; transform: rotate(45deg); }
+  .nodo.t3.hab .c { background: transparent; border: 2px solid var(--rosa); }
+  .nodo.t3 b { font: 400 11.5px var(--mono); margin-top: 5px; color: var(--tinta-suave); opacity: .6; }
+  .nodo.t3.hab b { opacity: .85; }
+  .nodo.t3.hab.activo .c { transform: scale(1.8); background: var(--burdeos); border-color: var(--burdeos); }
+  .nodo.t3 small { display: none; }
+  .nodo.yo-n .c { width: 132px; height: 132px; border-width: 3px; }
+  .nodo.yo-n .c::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--burdeos); animation: latido 2.4s ease-out infinite; }
+  @keyframes latido { from { transform: scale(1); opacity: .8; } to { transform: scale(1.5); opacity: 0; } }
+  .nodo.foto .c { width: 84px; height: 84px; border-color: var(--rosa); }
+  .nodo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .nodo.activo .c { transform: scale(1.12); box-shadow: 0 0 0 8px color-mix(in srgb, var(--burdeos) 18%, transparent), 0 0 32px color-mix(in srgb, var(--burdeos) 45%, transparent); }
+  .nodo.t3.lugar.activo .c { transform: rotate(45deg) scale(1.4); }
+  .nodo.activo b { color: var(--tinta); opacity: 1; }
+  /* Foco al pasar el ratón: lo demás se apaga */
+  .grafo.foco .nodo:not(.vecino) { opacity: .25; }
+  .grafo.foco line:not(.activa), .grafo.foco circle.senal { opacity: .12; }
+  .rel {
+    position: absolute; left: 0; top: 0; font: 12px var(--mono); color: var(--tinta-suave);
+    background: var(--papel); padding: 1px 6px; border-radius: 4px; white-space: nowrap; pointer-events: none;
+    opacity: 0; transition: opacity .5s, color .4s;
+  }
+  .rel.t2, .rel.t3 { font-size: 11px; }
+  .grafo.visible .rel.activa { opacity: 1; color: var(--burdeos); }
+  .nodo b, .nodo small { text-shadow: 0 0 8px var(--papel), 0 0 3px var(--papel), 0 0 1px var(--papel); }
+  .ficha {
+    position: absolute; left: 0; top: 0; z-index: 5; width: 260px; pointer-events: none;
+    background: var(--superficie); border: 1px solid var(--burdeos); border-radius: 12px; padding: 12px 14px;
+    box-shadow: 0 18px 40px -20px #000; opacity: 0; transition: opacity .25s;
+  }
+  .ficha.on { opacity: 1; }
+  .ficha img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; margin-bottom: 10px; }
+  .ficha b { display: block; font-size: 15px; }
+  .ficha small { display: block; font: 12px var(--mono); color: var(--burdeos); margin: 2px 0 6px; }
+  .ficha p { font-size: 14px; line-height: 1.45; color: var(--tinta-suave); }
+  .leyenda { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 56px; font-size: 13px; color: var(--tinta-suave); }
+  .leyenda i { display: inline-block; vertical-align: -1px; margin-right: 6px; width: 11px; height: 11px; border-radius: 50%; }
+  .leyenda .l1 { border: 1.5px solid var(--burdeos); }
+  .leyenda .l2 { border: 1.5px solid var(--rosa); width: 9px; height: 9px; }
+  .leyenda .l3 { background: var(--rosa); width: 8px; height: 8px; }
+  .leyenda .l4 { border: 2px solid var(--rosa); width: 8px; height: 8px; }
+  .leyenda .l5 { background: var(--rosa); width: 8px; height: 8px; border-radius: 2px; transform: rotate(45deg); }
+  @media (max-width: 860px) {
+    .grafo { aspect-ratio: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .grafo svg, .rel, .ficha, .zona { display: none; }
+    .grafo { background: none; }
+    .nodo { position: static; width: auto; transform: none !important; }
+    .nodo.yo-n { grid-column: 1 / -1; }
+    .nodo.t2 small, .nodo.t1 small { display: block; }
+  }
+
+  /* ---------- Proyectos: las herramientas del agente ---------- */
+  .proy-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; }
+  .proy { grid-column: span 2; position: relative; display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 20px;
+    background: var(--superficie); border: 1px solid var(--linea);
+    opacity: 0; transform: translateY(18px); transition: opacity .6s, transform .6s, border-color .3s, box-shadow .3s; }
+  .proy.grande { grid-column: span 3; }
+  .proy-grid.visible .proy { opacity: 1; transform: none; }
+  .proy-grid.visible .proy:nth-child(2) { transition-delay: .1s, .1s, 0s, 0s; }
+  .proy-grid.visible .proy:nth-child(3) { transition-delay: .2s, .2s, 0s, 0s; }
+  .proy-grid.visible .proy:nth-child(4) { transition-delay: .3s, .3s, 0s, 0s; }
+  .proy-grid.visible .proy:nth-child(5) { transition-delay: .4s, .4s, 0s, 0s; }
+  .proy:hover { border-color: var(--burdeos); box-shadow: 0 0 0 4px color-mix(in srgb, var(--burdeos) 10%, transparent), 0 18px 40px -20px color-mix(in srgb, var(--burdeos) 45%, transparent); }
+  .proy-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .proy-cab code { font: 600 14px var(--mono); color: var(--burdeos); }
+  .estado { font: 11.5px var(--mono); color: var(--tinta-suave); padding: 3px 9px; border: 1px solid var(--linea); border-radius: 99px; white-space: nowrap; }
+  .estado::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--rosa); margin-right: 6px; vertical-align: 0; }
+  .estado.vivo-p::before { background: var(--burdeos); animation: pulso 1.6s infinite; }
+  .proy h3 { font-size: 24px; line-height: 1.15; letter-spacing: -.02em; font-weight: 700; }
+  .proy.grande h3 { font-size: 28px; }
+  .proy .ctx { display: block; font: 12.5px var(--mono); color: var(--tinta-suave); margin-top: 4px; font-weight: 400; letter-spacing: 0; }
+  .proy p { font-size: 16px; line-height: 1.5; color: var(--tinta-suave); }
+  /* flujo: cómo funciona, como una traza del agente */
+  .flujo { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--papel); border: 1px dashed var(--linea); font: 12px var(--mono); }
+  .flujo span { padding: 4px 8px; border-radius: 6px; background: var(--superficie); border: 1px solid var(--linea); color: var(--tinta); }
+  .flujo i { font-style: normal; color: var(--burdeos); opacity: .35; animation: paso 2.4s infinite; }
+  .flujo i:nth-of-type(2) { animation-delay: .4s; } .flujo i:nth-of-type(3) { animation-delay: .8s; } .flujo i:nth-of-type(4) { animation-delay: 1.2s; }
+  .flujo span.fin { background: var(--relleno); border-color: var(--relleno); color: var(--sobre-relleno); }
+  @keyframes paso { 0%, 60%, 100% { opacity: .3; } 20% { opacity: 1; } }
+  .stack { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+  .stack li { font: 12px var(--mono); padding: 3px 9px; border-radius: 6px; color: var(--burdeos); background: color-mix(in srgb, var(--burdeos) 9%, transparent); }
+  .proy-pie { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--linea); display: flex; justify-content: space-between; gap: 12px; font: 12.5px var(--mono); color: var(--tinta-suave); }
+  .proy-pie a { color: var(--burdeos); text-decoration: none; font-weight: 600; }
+  .proy-pie a:hover { text-decoration: underline; }
+  .proy-mas { margin-top: 28px; font: 14px var(--mono); color: var(--tinta-suave); }
+  .proy-mas a { color: var(--burdeos); }
+  @media (max-width: 1000px) { .proy, .proy.grande { grid-column: span 3; } }
+  @media (max-width: 680px) { .proy, .proy.grande { grid-column: 1 / -1; } }
+  @media (prefers-reduced-motion: reduce) { .proy { opacity: 1; transform: none; transition: none; } .flujo i { animation: none; opacity: .8; } }
+
+  /* ---------- Contacto: el agente pasa la conversación a la Flavia humana ---------- */
+  .contacto { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  @media (max-width: 900px) { .contacto { grid-template-columns: 1fr; } }
+  .handoff { font: 13.5px/1.7 var(--mono); color: var(--tinta-suave); padding-left: 14px; border-left: 2px solid var(--linea); margin-bottom: 28px; }
+  .handoff .a { color: var(--burdeos); font-weight: 600; }
+  .handoff .ok { color: var(--tinta); }
+  .cont-titular { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.08; letter-spacing: -.03em; font-weight: 720; margin-bottom: 14px; }
+  .cont-titular em { font-style: normal; color: var(--burdeos); }
+  .cont-texto { font-size: 18px; color: var(--tinta-suave); max-width: 44ch; margin-bottom: 28px; }
+  .canales { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .canal { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: var(--superficie); border: 1px solid var(--linea); text-decoration: none; color: inherit; transition: border-color .25s, transform .25s; }
+  a.canal:hover, .canal:focus-within { border-color: var(--burdeos); transform: translateX(4px); }
+  .canal .ico { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--burdeos) 12%, transparent); color: var(--burdeos); }
+  .canal .ico svg { width: 20px; height: 20px; }
+  .canal div { flex: 1; min-width: 0; }
+  .canal b { display: block; font-size: 16px; }
+  .canal small { display: block; font: 12.5px var(--mono); color: var(--tinta-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .canal .flecha { font: 13px var(--mono); color: var(--burdeos); }
+  .copiar { font: 12.5px var(--mono); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--burdeos); color: var(--burdeos); background: none; cursor: pointer; white-space: nowrap; }
+  .copiar:hover, .copiar.hecho { background: var(--relleno); border-color: var(--relleno); color: var(--sobre-relleno); }
+  .redactar { min-height: 0; }
+  .redactar form { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .redactar .msg.bot { max-width: 100%; }
+  .redactar label { font: 12.5px var(--mono); color: var(--tinta-suave); display: flex; flex-direction: column; gap: 6px; }
+  .redactar input, .redactar textarea { font: 16px/1.5 var(--sans); color: var(--tinta); background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; padding: 12px 14px; resize: vertical; transition: border-color .2s; }
+  .redactar input:focus, .redactar textarea:focus { outline: none; border-color: var(--burdeos); }
+  .redactar textarea { min-height: 130px; }
+  .redactar .enviar { align-self: flex-start; font: 600 14px var(--mono); padding: 11px 16px; border-radius: 10px; border: 0; cursor: pointer; background: var(--relleno); color: var(--sobre-relleno); transition: filter .2s; }
+  .redactar .enviar:hover { filter: brightness(1.15); }
+  .redactar .nota { font: 12px var(--mono); color: var(--tinta-suave); }
+  .pie { border-top: 1px solid var(--linea); padding: 28px 0 80px; font: 13px var(--mono); color: var(--tinta-suave); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .pie a { color: var(--burdeos); text-decoration: none; }
+
+  /* ---------- Menú móvil ---------- */
+  .menu { display: flex; align-items: center; gap: 28px; }
+  .menu-btn { display: none; width: 40px; height: 36px; border: 1px solid var(--linea); border-radius: 10px; background: var(--superficie); cursor: pointer; flex-direction: column; justify-content: center; align-items: center; gap: 4px; }
+  .menu-btn span { display: block; width: 16px; height: 2px; border-radius: 2px; background: var(--tinta); transition: transform .25s, opacity .25s; }
+  @media (max-width: 860px) {
+    .nav { gap: 10px; }
+    .menu-btn { display: flex; }
+    .menu { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; padding: 8px 0;
+      background: var(--papel); border-bottom: 1px solid var(--linea); display: none; }
+    .menu.abierto { display: flex; }
+    .menu .item, .nav .menu a.item { display: block; padding: 12px clamp(20px, 5vw, 64px); font-size: 17px; }
+    .menu-btn[aria-expanded="true"] span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+    .menu-btn[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+    .menu-btn[aria-expanded="true"] span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+  }
+  /* ---------- Vídeo CV ---------- */
+  .video-dlg { margin: auto; width: min(960px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--linea); border-radius: 20px; background: var(--superficie); color: var(--tinta); overflow: hidden; }
+  .video-dlg::backdrop { background: color-mix(in srgb, #000 70%, transparent); backdrop-filter: blur(4px); }
+  .video-dlg .panel-cab b { font: 600 14px var(--mono); color: var(--burdeos); }
+  .video-dlg video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+  .cerrar { font: 13px var(--mono); border: 1px solid var(--linea); background: none; color: var(--tinta-suave); padding: 5px 10px; border-radius: 8px; cursor: pointer; }
+  .cerrar:hover { color: var(--burdeos); border-color: var(--burdeos); }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="marca" href="#">flavia<span>_agent</span></a>
+  <div class="menu" id="menu">
+    <a class="item" href="#agente">Sobre mí</a>
+    <a class="item" href="#recuerdos">Recuerdos</a>
+    <a class="item" href="#mem">Actividades</a>
+    <a class="item" href="#proyectos">Proyectos</a>
+    <a class="item" href="blog/">Blog</a>
+    <a class="item" href="#contacto">Contacto</a>
+    <a class="item" href="cv/Flavia-Buitron-CV.pdf" target="_blank" rel="noopener">CV</a>
+  </div>
+  <button class="tema" type="button">Modo claro</button>
+  <button class="menu-btn" type="button" aria-controls="menu" aria-expanded="false" aria-label="Abrir menú"><span></span><span></span><span></span></button>
+</nav>
+
+<header class="hero">
+  <canvas id="red" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="yo">
+      <div>
+        <h1>Flavia Buitrón Canales</h1>
+        <p>Estudiante de Ingeniería en Sistemas de Datos en la UPM. Diseño agentes de IA con LLMs y RAG.</p>
+        <div class="tools">
+          <a class="tool prim" href="cv/Flavia-Buitron-CV.pdf" download="Flavia-Buitron-CV.pdf">get_cv()</a>
+          <a class="tool" href="video/video-cv.mp4" id="abrir-video">play_video_cv()</a>
+          <a class="tool" href="https://github.com/FlaviaBuitron" target="_blank" rel="noopener">open_github()</a>
+          <a class="tool" href="https://www.linkedin.com/in/flaviabuitron" target="_blank" rel="noopener">open_linkedin()</a>
+        </div>
+      </div>
+      <img src="assets/flavia.jpg" alt="Retrato de Flavia Buitrón">
+    </div>
+
+    <div class="demo" id="agente">
+      <div class="panel">
+        <div class="panel-cab"><b>Preguntas</b><small>11</small></div>
+        <div class="chips" id="chips"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-cab"><b>Pregúntale a mi agente</b><small class="vivo" id="estado">listo</small></div>
+        <div class="chat" id="chat" aria-live="polite"></div>
+      </div>
+
+      <div class="panel mente-panel" aria-label="Visualización del agente buscando en su memoria">
+        <div class="panel-cab"><span class="mente-cab" id="fase">en reposo</span><small>24 recuerdos</small></div>
+        <div class="mente"><canvas id="mente"></canvas></div>
+        <div class="recuperados" id="recuperados"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="sec" id="recuerdos">
+    <h2>Recuerdos</h2>
+    <p class="rec-intro">Algunos de los momentos de los que aprende este agente.</p>
+    <div class="tira"><div class="tira-pista">
+      <figure class="recuerdo"><img src="assets/euri-grupo.jpg" alt="Hackathon: «IA en Ingeniería Biomédica», que organicé con EESTEC" loading="lazy"><figcaption><small>Hackathon</small>«IA en Ingeniería Biomédica», que organicé con EESTEC</figcaption></figure><figure class="recuerdo"><img src="assets/eestec-etsit.jpg" alt="EESTEC LC Madrid: Con la pancarta, delante de la ETSIT" loading="lazy"><figcaption><small>EESTEC LC Madrid</small>Con la pancarta, delante de la ETSIT</figcaption></figure><figure class="recuerdo"><img src="assets/eestec-mesa.jpg" alt="Semana internacional: International Awareness: charlas para animar a viajar" loading="lazy"><figcaption><small>Semana internacional</small>International Awareness: charlas para animar a viajar</figcaption></figure><figure class="recuerdo"><img src="assets/hackathon-sala.jpg" alt="Hackathon: Los equipos, en plena competición" loading="lazy"><figcaption><small>Hackathon</small>Los equipos, en plena competición</figcaption></figure><figure class="recuerdo"><img src="assets/eestec-equipo.jpg" alt="EESTEC LC Madrid: Parte del equipo organizador" loading="lazy"><figcaption><small>EESTEC LC Madrid</small>Parte del equipo organizador</figcaption></figure><figure class="recuerdo"><img src="assets/eestec-mesa-2.jpg" alt="Semana internacional: Ceremonia inaugural" loading="lazy"><figcaption><small>Semana internacional</small>Ceremonia inaugural</figcaption></figure><figure class="recuerdo"><img src="assets/eestec-equipo-completo.jpg" alt="EESTEC LC Madrid: El equipo junto a los invitados del evento" loading="lazy"><figcaption><small>EESTEC LC Madrid</small>El equipo junto a los invitados del evento</figcaption></figure>
+      <figure class="recuerdo" aria-hidden="true"><img src="assets/euri-grupo.jpg" alt="Hackathon: «IA en Ingeniería Biomédica», que organicé con EESTEC" loading="lazy"><figcaption><small>Hackathon</small>«IA en Ingeniería Biomédica», que organicé con EESTEC</figcaption></figure><figure class="recuerdo" aria-hidden="true"><img src="assets/eestec-etsit.jpg" alt="EESTEC LC Madrid: Con la pancarta, delante de la ETSIT" loading="lazy"><figcaption><small>EESTEC LC Madrid</small>Con la pancarta, delante de la ETSIT</figcaption></figure><figure class="recuerdo" aria-hidden="true"><img src="assets/eestec-mesa.jpg" alt="Semana internacional: International Awareness: charlas para animar a viajar" loading="lazy"><figcaption><small>Semana internacional</small>International Awareness: charlas para animar a viajar</figcaption></figure><figure class="recuerdo" aria-hidden="true"><img src="assets/hackathon-sala.jpg" alt="Hackathon: Los equipos, en plena competición" loading="lazy"><figcaption><small>Hackathon</small>Los equipos, en plena competición</figcaption></figure><figure class="recuerdo" aria-hidden="true"><img src="assets/eestec-equipo.jpg" alt="EESTEC LC Madrid: Parte del equipo organizador" loading="lazy"><figcaption><small>EESTEC LC Madrid</small>Parte del equipo organizador</figcaption></figure><figure class="recuerdo" aria-hidden="true"><img src="assets/eestec-mesa-2.jpg" alt="Semana internacional: Ceremonia inaugural" loading="lazy"><figcaption><small>Semana internacional</small>Ceremonia inaugural</figcaption></figure><figure class="recuerdo" aria-hidden="true"><img src="assets/eestec-equipo-completo.jpg" alt="EESTEC LC Madrid: El equipo junto a los invitados del evento" loading="lazy"><figcaption><small>EESTEC LC Madrid</small>El equipo junto a los invitados del evento</figcaption></figure>
+    </div></div>
+  </section>
+  <section class="sec" id="mem">
+    <h2>Memoria</h2>
+    <div class="grafo" id="grafo">
+      <svg id="grafo-svg" aria-hidden="true"></svg>
+      <div class="ficha" id="ficha" role="status"></div>
+    </div>
+    <div class="leyenda" aria-hidden="true">
+      <span><i class="l1"></i>Lo principal</span><span><i class="l2"></i>Relacionado</span>
+      <span><i class="l4"></i>Habilidad</span>
+    </div>
+  </section>
+  <section class="sec" id="proyectos">
+    <h2>Proyectos</h2>
+    <p class="rec-intro">Las herramientas que este agente sabe usar: cada una resuelve un problema real.</p>
+    <div class="proy-grid" id="proy-grid">
+
+      <article class="proy grande">
+        <div class="proy-cab"><code>asistente_etsit()</code><span class="estado vivo-p">en uso en la ETSIT</span></div>
+        <h3>Asistente virtual de la ETSIT<span class="ctx">Beca de colaboración · DIT, ETSIT-UPM · 2026</span></h3>
+        <p>Asistente conversacional para la web de la escuela, que responde dudas de matrícula, becas o secretaría a partir de su propia documentación. Se integra en cualquier página con un widget y también funciona por WhatsApp. Evaluamos su eficacia y su ética en entornos educativos.</p>
+        <div class="flujo" aria-label="Cómo funciona"><span>pregunta</span><i>→</i><span>File Search (RAG)</span><i>→</i><span>Gemini 2.5 Flash</span><i>→</i><span class="fin">respuesta con fuentes</span></div>
+        <ul class="stack"><li>LLMs</li><li>RAG</li><li>Node.js</li><li>Express</li><li>Azure</li><li>WhatsApp</li></ul>
+        <div class="proy-pie"><span>trabajo en equipo</span><span>repo privado</span></div>
+      </article>
+
+      <article class="proy grande">
+        <div class="proy-cab"><code>radiant()</code><span class="estado vivo-p">piloto · ene. 2027</span></div>
+        <h3>RADIANT<span class="ctx">Saturno Academy · propuesto por Sanofi · 2026</span></h3>
+        <p>Prototipo de soporte a la decisión clínica para detectar la dermatitis atópica pediátrica moderada o grave (de 0 a 16 años). La familia responde un cuestionario y el sistema avisa al pediatra de cuándo derivar al dermatólogo. No diagnostica: ayuda a decidir.</p>
+        <div class="flujo" aria-label="Cómo funciona"><span>cuestionario familiar</span><i>→</i><span>reglas clínicas</span><i>→</i><span>modelo de ML</span><i>→</i><span class="fin">aviso al pediatra</span></div>
+        <ul class="stack"><li>Machine learning</li><li>Datos sintéticos</li><li>React</li><li>Vite</li><li>Cloud</li></ul>
+        <div class="proy-pie"><span>equipo de dos</span><span>repo privado</span></div>
+      </article>
+
+      <article class="proy">
+        <div class="proy-cab"><code>hilo()</code><span class="estado">TFG · en diseño</span></div>
+        <h3>HILO, asistente de estudio<span class="ctx">Trabajo de fin de grado · ETSIT-UPM</span></h3>
+        <p>Un tutor con IA que no da soluciones: guía con preguntas socráticas y pistas progresivas, y envía al profesorado informes agregados y seudonimizados.</p>
+        <div class="flujo" aria-label="Cómo funciona"><span>diálogo</span><i>→</i><span>indicadores</span><i>→</i><span class="fin">informe al profesor</span></div>
+        <ul class="stack"><li>Agentes</li><li>LangGraph</li><li>MCP</li><li>Python</li></ul>
+        <div class="proy-pie"><span>individual</span><span>repo privado</span></div>
+      </article>
+
+      <article class="proy">
+        <div class="proy-cab"><code>predecir_deposito()</code><span class="estado">completado</span></div>
+        <h3>Contratación de depósitos a plazo<span class="ctx">Machine learning · Kaggle</span></h3>
+        <p>Clasificación binaria muy desbalanceada (~11 % de positivos) sobre campañas de telemarketing bancario. Comparé KNN, árboles, Random Forest y AdaBoost y ajusté hiperparámetros y umbral.</p>
+        <div class="flujo" aria-label="Cómo funciona"><span>datos</span><i>→</i><span>modelos</span><i>→</i><span class="fin">Macro F1</span></div>
+        <ul class="stack"><li>Python</li><li>pandas</li><li>scikit-learn</li></ul>
+        <div class="proy-pie"><span>individual</span><a href="https://github.com/FlaviaBuitron/Marketing-Effectiveness" target="_blank" rel="noopener">ver en GitHub ↗</a></div>
+      </article>
+
+      <article class="proy">
+        <div class="proy-cab"><code>valorar_peliculas()</code><span class="estado">completado</span></div>
+        <h3>App distribuida de películas<span class="ctx">Bases de datos · ETSIT-UPM</span></h3>
+        <p>Aplicación web MVC para valorar y comentar películas: los datos viven en MongoDB y la información se completa con consultas SPARQL a una base RDF.</p>
+        <div class="flujo" aria-label="Cómo funciona"><span>Flask</span><i>→</i><span>MongoDB</span><i>+</i><span class="fin">SPARQL</span></div>
+        <ul class="stack"><li>Flask</li><li>MongoEngine</li><li>MongoDB</li><li>SPARQL</li></ul>
+        <div class="proy-pie"><span>asignatura</span><span>repo privado</span></div>
+      </article>
+
+    </div>
+    <p class="proy-mas">// más en <a href="https://github.com/FlaviaBuitron" target="_blank" rel="noopener">github.com/FlaviaBuitron</a>: sistemas embebidos en C++ y ejercicios de Python</p>
+  </section>
+  <section class="sec" id="contacto">
+    <h2>Contacto</h2>
+    <div class="contacto">
+      <div>
+        <div class="handoff" aria-hidden="true">
+          Thought: esta conversación la sigue mejor Flavia en persona<br>
+          <span class="a">Action: handoff_to_human("Flavia")</span><br>
+          <span class="ok">Observation: disponible ✓</span>
+        </div>
+        <p class="cont-titular">¿Hablamos? <em>Respondo yo</em>, no el agente.</p>
+        <p class="cont-texto">Busco incorporarme a una consultora tecnológica como ingeniera de datos en Madrid. Si tienes una propuesta, una pregunta o un proyecto, escríbeme.</p>
+        <ul class="canales">
+          <li class="canal">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+            <div><b>Correo</b><small><a href="mailto:flavia.8.1997@gmail.com" style="color:inherit">flavia.8.1997@gmail.com</a></small></div>
+            <button class="copiar" type="button" data-copiar="flavia.8.1997@gmail.com">copy()</button>
+          </li>
+          <li><a class="canal" href="https://www.linkedin.com/in/flaviabuitron" target="_blank" rel="noopener">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.5h4V21H3V9.5Zm7 0h3.8v1.6h.06c.53-1 1.83-2.06 3.77-2.06 4.03 0 4.77 2.65 4.77 6.1V21h-4v-5.1c0-1.22-.02-2.78-1.7-2.78-1.7 0-1.96 1.33-1.96 2.7V21h-4V9.5Z"/></svg></span>
+            <div><b>LinkedIn</b><small>linkedin.com/in/flaviabuitron</small></div><span class="flecha">open ↗</span>
+          </a></li>
+          <li><a class="canal" href="https://github.com/FlaviaBuitron" target="_blank" rel="noopener">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg></span>
+            <div><b>GitHub</b><small>github.com/FlaviaBuitron</small></div><span class="flecha">open ↗</span>
+          </a></li>
+          <li class="canal">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>
+            <div><b>Madrid</b><small>ETSIT-UPM · Ciudad Universitaria</small></div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="panel redactar">
+        <div class="panel-cab"><b>Mensaje para Flavia</b><small class="vivo">humana al otro lado</small></div>
+        <form id="form-contacto">
+          <div class="msg bot">¡Hola! Cuéntame quién eres y en qué puedo ayudarte. Te respondo en cuanto lo lea.</div>
+          <label>tu_nombre<input name="nombre" type="text" autocomplete="name" placeholder="Nombre y empresa" required></label>
+          <label>mensaje<textarea name="mensaje" placeholder="Hola Flavia, te escribo porque…" required></textarea></label>
+          <button class="enviar" type="submit">send_message() →</button>
+          <p class="nota">// se abrirá tu correo con el mensaje listo para enviar</p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap pie"><span>© 2026 Flavia Buitrón Canales · Madrid</span><span>hecho a mano con HTML, CSS y JavaScript · <a href="#">volver arriba ↑</a></span></footer>
+
+
+<dialog class="video-dlg" id="video-dlg" aria-label="Vídeo CV de Flavia Buitrón">
+  <div class="panel-cab"><b>play_video_cv()</b><button type="button" class="cerrar" aria-label="Cerrar vídeo">close() ✕</button></div>
+  <video controls preload="none" poster="video/poster.jpg" playsinline>
+    <source src="video/video-cv.mp4" type="video/mp4">
+    Tu navegador no puede reproducir el vídeo. <a href="video/video-cv.mp4">Descárgalo aquí</a>.
+  </video>
+</dialog>
+
+<script>
+  neuralNet(document.getElementById('red'), { layers: [5, 8, 8, 6, 8, 4], pulses: 18, opacity: .5 });
+
+  /* ---------- La mente: 24 recuerdos en 4 grupos ---------- */
+  const mente = (() => {
+    const cv = document.getElementById('mente'), ctx = cv.getContext('2d');
+    const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+    const centros = { perfil: [.25, .3], experiencia: [.72, .28], proyectos: [.3, .74], actividades: [.75, .72] };
+    let rnd = 7; const r = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+    const pts = [];
+    Object.entries(centros).forEach(([g, [cx, cy]]) => {
+      for (let i = 0; i < 6; i++) pts.push({ g, x: cx + (r() - .5) * .3, y: cy + (r() - .5) * .3, ph: r() * 6 });
+    });
+    let W, H, q = null, links = [], t0 = 0;
+    function size() { const b = cv.getBoundingClientRect(), d = devicePixelRatio || 1; W = b.width; H = b.height; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+    function draw(t) {
+      ctx.clearRect(0, 0, W, H);
+      const linea = css('--linea'), rosa = css('--rosa'), bur = css('--burdeos');
+      // conexiones tenues dentro de cada grupo
+      ctx.strokeStyle = linea; ctx.lineWidth = 1;
+      pts.forEach((a, i) => pts.forEach((b, j) => {
+        if (j > i && a.g === b.g && Math.hypot(a.x - b.x, a.y - b.y) < .16) { ctx.beginPath(); ctx.moveTo(a.x * W, a.y * H); ctx.lineTo(b.x * W, b.y * H); ctx.stroke(); }
+      }));
+      // ondas de búsqueda
+      if (q) {
+        const e = Math.max(0, t - t0) / 1000;
+        for (let k = 0; k < 3; k++) {
+          const rr = ((e * 90 + k * 60) % 180);
+          ctx.beginPath(); ctx.arc(q.x * W, q.y * H, rr, 0, 7);
+          ctx.strokeStyle = bur; ctx.globalAlpha = Math.max(0, .5 - rr / 360); ctx.stroke(); ctx.globalAlpha = 1;
+        }
+        links.forEach((l) => {
+          l.p = reduceMotion ? 1 : Math.min(1, Math.max(0, performance.now() - l.t) / 450);
+          const p = pts[l.i];
+          ctx.beginPath(); ctx.moveTo(q.x * W, q.y * H);
+          ctx.lineTo((q.x + (p.x - q.x) * l.p) * W, (q.y + (p.y - q.y) * l.p) * H);
+          ctx.strokeStyle = bur; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
+        });
+      }
+      // recuerdos
+      pts.forEach((p, i) => {
+        const hit = links.some((l) => l.i === i && l.p >= 1);
+        const s = hit ? 7 : 3.5 + Math.sin(t / 700 + p.ph) * .8;
+        if (hit) { ctx.beginPath(); ctx.arc(p.x * W, p.y * H, 16, 0, 7); ctx.fillStyle = bur; ctx.globalAlpha = .15; ctx.fill(); ctx.globalAlpha = 1; }
+        ctx.beginPath(); ctx.arc(p.x * W, p.y * H, s, 0, 7); ctx.fillStyle = hit ? bur : rosa; ctx.fill();
+      });
+      if (q) { ctx.beginPath(); ctx.arc(q.x * W, q.y * H, 8, 0, 7); ctx.fillStyle = css('--tinta'); ctx.fill(); }
+      requestAnimationFrame(draw);
+    }
+    size(); addEventListener('resize', size); requestAnimationFrame(draw);
+    const usados = new Set();
+    return {
+      reset() { q = null; links = []; usados.clear(); },
+      pregunta(grupos) {
+        const objetivos = grupos.map((g) => { const i = pts.findIndex((p, k) => p.g === g && !usados.has(k)); usados.add(i); return i; });
+        const cx = objetivos.reduce((s, i) => s + pts[i].x, 0) / 3, cy = objetivos.reduce((s, i) => s + pts[i].y, 0) / 3;
+        q = { x: .5 + (cx - .5) * .5, y: .5 + (cy - .5) * .5 }; t0 = performance.now();
+        return objetivos;
+      },
+      conectar(i) { links.push({ i, p: 0, t: performance.now() }); },
+    };
+  })();
+
+  /* ---------- Conversaciones simuladas ---------- */
+  const guiones = [
+    { q: '¿Quién es Flavia?',
+      frags: [['perfil', .95, 'Estudiante de Ingeniería en Sistemas de Datos, ETSIT-UPM.'], ['experiencia', .89, 'Becaria en el DIT: agentes con LLMs y RAG.'], ['perfil', .71, 'Español nativo, inglés C1.']],
+      a: 'Soy Flavia: estudio Ingeniería en Sistemas de Datos en la UPM<sup class="c">[1]</sup> y diseño agentes con LLMs y RAG para servicios universitarios<sup class="c">[2]</sup>. Hablo español e inglés (C1)<sup class="c">[3]</sup>.' },
+    { q: '¿Qué estudia?',
+      frags: [['perfil', .96, 'Grado en Ingeniería en Sistemas de Datos, ETSIT-UPM (2024–2028).'], ['perfil', .84, 'Bachillerato en Ciencias y Tecnología, matrícula de honor.'], ['actividades', .70, 'GSI Sessions: formación en sistemas inteligentes.']],
+      a: 'Estudio el Grado en Ingeniería en Sistemas de Datos en la ETSIT-UPM, hasta 2028<sup class="c">[1]</sup>. Terminé el Bachillerato de Ciencias con matrícula de honor<sup class="c">[2]</sup> y completo la formación con las sesiones del Grupo de Sistemas Inteligentes<sup class="c">[3]</sup>.' },
+    { q: '¿Qué ha hecho con IA?',
+      frags: [['experiencia', .94, 'Prototipos conversacionales con LLMs, integrados mediante RAG.'], ['experiencia', .88, 'Evaluación de la eficacia y la ética de los agentes en entornos educativos.'], ['proyectos', .79, 'Predicción con machine learning: KNN, Random Forest y AdaBoost.']],
+      a: 'En el DIT diseño agentes conversacionales con LLMs que consultan webs, formularios y documentación mediante RAG<sup class="c">[1]</sup>, y evalúo su eficacia y su ética en entornos educativos<sup class="c">[2]</sup>. También he entrenado modelos de clasificación con machine learning<sup class="c">[3]</sup>.' },
+    { q: '¿Qué proyectos tiene?',
+      frags: [['proyectos', .93, 'RADIANT (Saturno Academy, propuesto por Sanofi): detección de dermatitis atópica pediátrica.'], ['proyectos', .90, 'Predicción de depósitos a plazo con datos de telemarketing bancario.'], ['proyectos', .86, 'Aplicación web distribuida con Flask, MongoDB y SPARQL.']],
+      a: 'RADIANT, un piloto de soporte a la decisión clínica propuesto por Sanofi<sup class="c">[1]</sup>; un clasificador para predecir la contratación de depósitos a plazo<sup class="c">[2]</sup>; y una aplicación web distribuida con MongoDB y consultas SPARQL<sup class="c">[3]</sup>.' },
+    { q: '¿Qué tecnologías usa?',
+      frags: [['perfil', .92, 'Python (NumPy, pandas, scikit-learn), SQL, C++, MongoDB, SPARQL.'], ['perfil', .85, 'GitHub, Docker, AWS, Jupyter, VS Code, Kiro.'], ['experiencia', .74, 'LLMs y RAG integrados con webs y documentación.']],
+      a: 'Programo sobre todo en Python (pandas, scikit-learn) y SQL, y también uso C++, MongoDB y SPARQL<sup class="c">[1]</sup>. Trabajo con Git, Docker y AWS<sup class="c">[2]</sup>, y con LLMs y RAG en mi beca<sup class="c">[3]</sup>.' },
+    { q: '¿Tiene certificaciones?',
+      frags: [['perfil', .96, 'AWS Cloud Quest: Generative AI Practitioner (julio de 2026).'], ['perfil', .81, 'Inglés C1.'], ['experiencia', .66, 'Agentes con LLMs y RAG en la ETSIT.']],
+      a: 'Desde julio de 2026 tengo la certificación AWS Cloud Quest: Generative AI Practitioner<sup class="c">[1]</sup> y un nivel C1 de inglés<sup class="c">[2]</sup>. Lo que aprendí ahí lo aplico en los agentes que diseño en la ETSIT<sup class="c">[3]</sup>.' },
+    { q: '¿Dónde ha trabajado?',
+      frags: [['experiencia', .92, 'Becaria en Transformación Digital, ETSIT-UPM.'], ['actividades', .86, 'Azafata de eventos en el Estadio Santiago Bernabéu y en la residencia de Shakira; catering en eventos de Fórmula 1.'], ['experiencia', .83, 'Clases particulares desde 2023.']],
+      a: 'Ahora soy becaria en Transformación Digital en la ETSIT<sup class="c">[1]</sup>. También he trabajado como azafata de eventos en el Estadio Santiago Bernabéu y en la residencia de Shakira, y en el catering de eventos de Fórmula 1<sup class="c">[2]</sup>. Además, doy clases particulares desde 2023<sup class="c">[3]</sup>.' },
+    { q: '¿Qué hace fuera de clase?',
+      frags: [['actividades', .93, 'Secretaria de EESTEC LC Madrid en el curso 2025–26: hackathon y semana internacional.'], ['actividades', .88, 'Miembro activo de IAESTE Madrid (ETSIT-UPM) desde septiembre de 2026.'], ['actividades', .81, 'Voluntaria en la jornada de puertas abiertas de la ETSIT en 2025.']],
+      a: 'Fui secretaria de EESTEC LC Madrid, donde organicé un hackathon y una semana internacional<sup class="c">[1]</sup>. Soy miembro activo de IAESTE Madrid<sup class="c">[2]</sup> y en 2025 fui voluntaria en la jornada de puertas abiertas de la ETSIT: hice visitas guiadas por la escuela y resolví las dudas de los asistentes<sup class="c">[3]</sup>.' },
+    { q: '¿Qué idiomas habla?',
+      frags: [['perfil', .97, 'Español: nativo. Inglés: C1.'], ['actividades', .62, 'Semana internacional con estudiantes de toda Europa.'], ['experiencia', .48, 'Documentación técnica y guías de uso.']],
+      a: 'Español nativo e inglés C1<sup class="c">[1]</sup>. Lo practico con estudiantes de toda Europa en EESTEC<sup class="c">[2]</sup>.' },
+    { q: '¿Busca trabajo?',
+      frags: [['perfil', .94, 'Busca incorporarse a una consultora tecnológica como ingeniera de datos.'], ['perfil', .76, 'Madrid.'], ['experiencia', .69, 'Experiencia con LLMs y RAG en la ETSIT.']],
+      a: 'Sí: busco incorporarme a una consultora tecnológica como ingeniera de datos<sup class="c">[1]</sup>, en Madrid<sup class="c">[2]</sup>, para aprender y aportar en proyectos reales<sup class="c">[3]</sup>.' },
+    { q: '¿Cómo la contacto?',
+      frags: [['perfil', .97, 'flavia.8.1997@gmail.com'], ['perfil', .95, 'linkedin.com/in/flaviabuitron'], ['perfil', .93, 'github.com/FlaviaBuitron']],
+      a: 'Escríbeme a <a href="mailto:flavia.8.1997@gmail.com">flavia.8.1997@gmail.com</a><sup class="c">[1]</sup> o por <a href="https://www.linkedin.com/in/flaviabuitron" target="_blank" rel="noopener">LinkedIn</a><sup class="c">[2]</sup>. Mi código está en <a href="https://github.com/FlaviaBuitron" target="_blank" rel="noopener">GitHub</a><sup class="c">[3]</sup>.' },
+  ];
+
+  const chat = document.getElementById('chat'), chipsBox = document.getElementById('chips');
+  const estado = document.getElementById('estado'), fase = document.getElementById('fase'), recup = document.getElementById('recuperados');
+  const setFase = (txt) => fase.innerHTML = txt ? txt + '<span class="puntos"></span>' : 'en reposo';
+  let corriendo = false;
+
+  const chips = guiones.map((g, i) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.type = 'button'; b.textContent = g.q;
+    b.addEventListener('click', () => run(i));
+    chipsBox.appendChild(b);
+    return b;
+  });
+  const add = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; chat.appendChild(d); return d; };
+
+  async function run(i) {
+    if (corriendo) return;
+    corriendo = true;
+    chips.forEach((c, j) => { c.disabled = true; c.setAttribute('aria-pressed', j === i); });
+    const g = guiones[i];
+    chat.innerHTML = ''; recup.innerHTML = ''; mente.reset();
+    estado.textContent = 'pensando'; estado.classList.add('on');
+
+    await typeInto(add('msg user'), g.q, 30);
+    setFase('pensando'); await wait(500);
+
+    const t = add('traza');
+    t.innerHTML = 'Thought: necesito recordar<br><span class="a">Action: retrieve("' + g.q + '")</span>';
+    setFase('recordando');
+    const objetivos = mente.pregunta(g.frags.map((f) => f[0]));
+    await wait(1100);
+
+    setFase('conectando');
+    for (let k = 0; k < 3; k++) {
+      mente.conectar(objetivos[k]);
+      await wait(550);
+      const [, s, txt] = g.frags[k];
+      const f = document.createElement('div'); f.className = 'frag';
+      f.innerHTML = `<div class="s">[${k + 1}] ${s.toFixed(2)}</div><p>${txt}</p>`;
+      recup.appendChild(f);
+      requestAnimationFrame(() => f.classList.add('in'));
+    }
+    t.innerHTML += '<br>Observation: 3 recuerdos';
+    setFase('respondiendo'); await wait(400);
+
+    const bot = add('msg bot');
+    await typeInto(bot, g.a.replace(/<[^>]+>/g, ''), 12);
+    bot.innerHTML = g.a;
+    setFase(''); estado.textContent = 'listo'; estado.classList.remove('on');
+    chips.forEach((c) => c.disabled = false);
+    corriendo = false;
+  }
+
+  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); run(0); } }, { threshold: .3 })
+    .observe(document.querySelector('.demo'));
+
+  /* ---------- Memoria: grafo de conocimiento en tres niveles ---------- */
+  (() => {
+    // t: 1 principal · 2 relacionado · 3 secundario (k: trabajo | hab | lugar)
+    // zonas: Asociaciones (arriba izq) · Logros (arriba der) · Formación y proyectos (abajo izq) · Experiencia (abajo der)
+    const NODOS = [
+      { id: 'yo', x: 50, y: 47, t: 'yo' },
+      { id: 'ee', x: 27, y: 27, t: 1, foto: 'eestec-etsit', c: 'EE', n: 'EESTEC LC Madrid', s: 'Fui secretaria', det: 'Secretaria de la junta en el curso 2025–26. Organicé el hackathon «IA en Ingeniería Biomédica» y una semana formativa internacional.' },
+      { id: 'iaeste', x: 40, y: 9, t: 1, c: 'IAE', n: 'IAESTE Madrid', s: 'Miembro activo', det: 'Miembro activo de IAESTE Madrid (ETSIT-UPM) desde septiembre de 2026.' },
+      { id: 'hack', x: 8, y: 10, t: 2, foto: 'euri-grupo', c: 'HK', n: 'Hackathon', s: 'IA en Ingeniería Biomédica', det: 'Hackathon «IA en Ingeniería Biomédica»: me encargué de la organización con EESTEC LC Madrid.' },
+      { id: 'sem', x: 8, y: 38, t: 2, foto: 'eestec-mesa', c: 'EU', n: 'Semana internacional', s: 'International Awareness · EESTEC', det: 'Semana con estudiantes de ingeniería de toda Europa para fomentar los viajes y el intercambio.' },
+      { id: 'vol', x: 9, y: 53, t: 2, c: 'PA', n: 'Puertas abiertas', s: 'Voluntaria, 2025', det: 'Voluntaria en la jornada de puertas abiertas de la ETSIT: visitas guiadas por la escuela y respuestas a las dudas de los asistentes.' },
+      { id: 'equipo', x: 24, y: 9, t: 3, k: 'hab', n: 'Trabajo en equipo', s: 'Habilidad', det: 'Juntas directivas, equipos organizadores y equipos de proyecto.' },
+      { id: 'org', x: 15, y: 25, t: 3, k: 'hab', n: 'Organizar eventos', s: 'Habilidad', det: 'Planificación y logística: del aula reservada al evento internacional.' },
+      { id: 'oli', x: 60, y: 10, t: 1, c: 'OL', n: 'Olimpiadas', s: 'Física y Dibujo Técnico', det: 'Participé en la Olimpiada de Física y en la de Dibujo Técnico.' },
+      { id: 'bach', x: 76, y: 6, t: 2, c: 'MH', n: 'Matrícula de honor', s: 'Bachillerato, 2022–2024', det: 'Bachillerato en Ciencias y Tecnología con matrícula de honor.' },
+      { id: 'pre', x: 91, y: 14, t: 2, c: '★', n: 'Premios de Excelencia', s: 'Comunidad de Madrid', det: 'Participante en los Premios de Excelencia Académica de la Comunidad de Madrid.' },
+      { id: 'ift', x: 92, y: 34, t: 2, c: 'IFT', n: 'Masterclass IFT', s: 'Hands on Particle Physics, 2024', det: 'International Masterclass de física de partículas en el IFT (Madrid).' },
+      { id: 'const', x: 76, y: 23, t: 3, k: 'hab', n: 'Constancia', s: 'Habilidad', det: 'Matrícula de honor, olimpiadas y premios de excelencia.' },
+      { id: 'grado', x: 25, y: 67, t: 1, c: 'UPM', n: 'Ingeniería en Sistemas de Datos', s: 'ETSIT-UPM · 2024–2028', det: 'Grado en Ingeniería en Sistemas de Datos en la Escuela Técnica Superior de Ingenieros de Telecomunicación (UPM).' },
+      { id: 'gsi', x: 25, y: 92, t: 1, c: 'GSI', n: 'GSI Sessions', s: 'Sistemas inteligentes, UPM', det: 'Sesiones formativas en el Grupo de Sistemas Inteligentes de la UPM.' },
+      { id: 'aws', x: 9, y: 87, t: 2, c: 'AWS', n: 'AWS Gen AI Practitioner', s: 'Cloud Quest', det: 'Certificación AWS Cloud Quest: Generative AI Practitioner, julio de 2026.' },
+      { id: 'radiant', x: 41, y: 82, t: 1, c: 'RAD', n: 'RADIANT', s: 'Saturno Academy · propuesto por Sanofi', det: 'Prototipo de detección de dermatitis atópica pediátrica, en equipo de dos: la familia responde cuestionarios y un modelo de ML avisa al pediatra de los casos moderados o graves. Backend y modelo en la nube.' },
+      { id: 'com', x: 10, y: 70, t: 3, k: 'hab', n: 'Comunicación', s: 'Habilidad', det: 'Explicar, guiar y responder dudas: en clases particulares y en la jornada de puertas abiertas.' },
+      { id: 'ia', x: 52, y: 70, t: 3, k: 'hab', n: 'IA aplicada', s: 'Habilidad', det: 'Llevar modelos de ML y LLMs a problemas reales: de los agentes de la beca al piloto clínico de RADIANT.' },
+      { id: 'beca', x: 65, y: 66, t: 1, c: 'DIT', n: 'Becaria en el DIT', s: 'Transformación Digital · desde 2026', det: 'Becaria de colaboración en el Departamento de Ingeniería de Sistemas Telemáticos (ETSIT-UPM): prototipos conversacionales con LLMs y RAG, integrados con webs, formularios y documentación.' },
+      { id: 'agentes', x: 60, y: 92, t: 2, c: 'LLM', n: 'Agentes con LLMs y RAG', s: 'Beca DIT', det: 'Diseño agentes que consultan webs, formularios y documentación mediante RAG, evalúo su eficacia y su ética en entornos educativos, y redacto la documentación técnica y las guías de uso.' },
+      { id: 'eventos', x: 84, y: 60, t: 1, c: 'EV', n: 'Azafata de eventos', s: 'Desde agosto de 2023', det: 'Azafata de eventos y atención al público en grandes eventos. También he sido camarera de catering en IE University y promotora de perfumes de lujo.' },
+      { id: 'rm', x: 96, y: 46, t: 2, c: 'RM', n: 'Bernabéu', s: 'Palco VIP', det: 'Azafata en el palco VIP del Estadio Santiago Bernabéu.' },
+      { id: 'sh', x: 97, y: 78, t: 2, c: 'SH', n: 'Residencia de Shakira', s: 'Madrid, 2026', det: 'Azafata durante la residencia de conciertos de Shakira en Madrid.' },
+      { id: 'f1', x: 88, y: 91, t: 2, c: 'F1', n: 'Fórmula 1', s: 'Catering', det: 'Servicio de catering en eventos de Fórmula 1.' },
+      { id: 'clases', x: 75, y: 97, t: 2, c: 'CP', n: 'Clases particulares', s: 'Desde 2023', det: 'Física, química y matemáticas para alumnos de 8 a 18 años, desde febrero de 2023.' },
+      { id: 'aten', x: 77, y: 80, t: 3, k: 'hab', n: 'Atención al público', s: 'Habilidad', det: 'Trato con invitados y clientes en eventos.' },
+      { id: 'pres', x: 72, y: 46, t: 3, k: 'hab', n: 'Trabajo bajo presión', s: 'Habilidad', det: 'Eventos grandes, mucha gente y poco margen de error.' },
+    ];
+    const ARISTAS = [
+      ['yo', 'ee', 'fue_secretaria', 1], ['yo', 'iaeste', 'miembro_de', 1], ['yo', 'grado', 'estudia', 1], ['yo', 'gsi', 'formación_en', 1],
+      ['yo', 'oli', 'participó_en', 1], ['yo', 'beca', 'becaria_en', 1], ['yo', 'radiant', 'desarrolló', 1], ['yo', 'eventos', 'trabaja_de', 1],
+      ['ee', 'hack', 'organizó', 2], ['ee', 'sem', 'organizó', 2], ['yo', 'vol', 'voluntaria_en', 2], ['yo', 'aws', 'certificada_en', 2],
+      ['oli', 'bach', '', 2], ['oli', 'pre', '', 2], ['oli', 'ift', '', 2],
+      ['beca', 'agentes', 'diseña', 2], ['eventos', 'rm', 'azafata_en', 2], ['eventos', 'sh', 'azafata_en', 2], ['eventos', 'f1', 'catering_en', 2], ['yo', 'clases', 'da', 2],
+      ['ee', 'equipo', '', 3], ['iaeste', 'equipo', '', 3], ['hack', 'equipo', '', 3],
+      ['ee', 'org', '', 3], ['hack', 'org', '', 3], ['sem', 'org', '', 3],
+      ['vol', 'com', '', 3], ['grado', 'com', '', 3], ['aws', 'grado', '', 3],
+      ['bach', 'const', '', 3], ['oli', 'const', '', 3], ['pre', 'const', '', 3],
+      ['radiant', 'ia', '', 3], ['agentes', 'ia', '', 3], ['beca', 'ia', '', 3],
+      ['eventos', 'aten', '', 3], ['clases', 'aten', '', 3], ['eventos', 'pres', '', 3], ['rm', 'pres', '', 3],
+    ];
+    const ZONAS = [['Asociaciones', 1, -5, 'izq'], ['Logros', 99, -5, 'der'], ['Formación y proyectos', 1, 103, 'izq'], ['Experiencia', 99, 103, 'der']];
+
+    const g = document.getElementById('grafo'), svg = document.getElementById('grafo-svg'), ficha = document.getElementById('ficha');
+    const NS = 'http://www.w3.org/2000/svg', movil = matchMedia('(max-width: 860px)');
+    ZONAS.forEach(([txt, x, y, lado]) => {
+      const z = document.createElement('span'); z.className = 'zona ' + lado; z.textContent = txt;
+      z.style.left = x + '%'; z.style.top = y + '%'; g.appendChild(z);
+    });
+    const nodos = NODOS.map((d, i) => {
+      const el = document.createElement('div');
+      const tier = d.t === 'yo' ? 'yo-n' : d.t === 'foto' ? 'foto t2' : 't' + d.t;
+      el.className = `nodo ${tier} ${d.k || ''}`;
+      const inner = d.t === 'yo' ? '<img src="assets/flavia.jpg" alt="Flavia">' : d.img ? `<img src="${d.img}" alt="${d.n}">` : (d.c || '');
+      el.innerHTML = `<div class="c">${inner}</div>` + (d.t !== 'yo' && d.t !== 'foto' ? `<b>${d.n}</b>${d.s ? `<small>${d.s}</small>` : ''}` : '');
+      el.tabIndex = d.det ? 0 : -1;
+      g.appendChild(el);
+      return { ...d, el, ph: i * 1.37, amp: d.t === 'yo' ? 0 : d.t === 3 ? 4 : 7 };
+    });
+    const byId = Object.fromEntries(nodos.map((n) => [n.id, n]));
+    const aristas = ARISTAS.map(([a, b, rel, t], k) => {
+      const line = document.createElementNS(NS, 'line'); line.setAttribute('class', 't' + t); svg.appendChild(line);
+      let dot = null;
+      if (t < 3) { dot = document.createElementNS(NS, 'circle'); dot.setAttribute('r', t === 1 ? 3.5 : 2.5); dot.setAttribute('class', 'senal'); svg.appendChild(dot); }
+      let relEl = null;
+      if (rel) { relEl = document.createElement('span'); relEl.className = 'rel t' + t; relEl.textContent = rel; g.appendChild(relEl); }
+      return { a: byId[a], b: byId[b], t, line, dot, rel: relEl, k, off: Math.random(), speed: 2400 + Math.random() * 1600 };
+    });
+    let visibleDesde = null, activo = -1, hover = null;
+
+    function frame(t) {
+      if (!movil.matches) {
+        const W = g.clientWidth, H = g.clientHeight;
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        nodos.forEach((n) => {
+          const amp = reduceMotion ? 0 : n.amp;
+          n.x = n.bx ?? (n.bx = n.x / 100);
+          n.px = n.bx * W + Math.sin(t / 1700 + n.ph) * amp;
+          n.py = (n.by ?? (n.by = n.y / 100)) * H + Math.cos(t / 2000 + n.ph) * amp;
+          const half = n.el.firstChild.offsetHeight / 2;
+          n.el.style.transform = `translate(${n.px}px, ${n.py}px) translate(-50%, -${half}px)`;
+        });
+        aristas.forEach((e) => {
+          const delay = e.t === 1 ? e.k * 160 : 900 + e.k * 50;
+          const prog = visibleDesde === null ? 0 : reduceMotion ? 1 : Math.min(1, Math.max(0, (t - visibleDesde - delay) / 700));
+          e.line.setAttribute('x1', e.a.px); e.line.setAttribute('y1', e.a.py);
+          e.line.setAttribute('x2', e.a.px + (e.b.px - e.a.px) * prog); e.line.setAttribute('y2', e.a.py + (e.b.py - e.a.py) * prog);
+          if (e.dot) {
+            const p = (t / e.speed + e.off) % 1;
+            e.dot.style.display = prog >= 1 && !reduceMotion ? '' : 'none';
+            e.dot.setAttribute('cx', e.a.px + (e.b.px - e.a.px) * p); e.dot.setAttribute('cy', e.a.py + (e.b.py - e.a.py) * p);
+          }
+          if (e.rel) e.rel.style.transform = `translate(${(e.a.px + e.b.px) / 2}px, ${(e.a.py + e.b.py) / 2}px) translate(-50%, -50%)`;
+        });
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    function iluminar(n) {
+      nodos.forEach((m) => m.el.classList.remove('activo', 'vecino'));
+      aristas.forEach((e) => { e.line.classList.remove('activa'); e.rel && e.rel.classList.remove('activa'); });
+      if (!n) return;
+      n.el.classList.add('activo', 'vecino');
+      aristas.filter((e) => e.a === n || e.b === n).forEach((e) => {
+        e.line.classList.add('activa'); e.rel && e.rel.classList.add('activa');
+        e.a.el.classList.add('vecino'); e.b.el.classList.add('vecino');
+      });
+    }
+    const orden = ['ee', 'equipo', 'beca', 'ia', 'grado', 'const', 'eventos', 'aten', 'iaeste', 'radiant', 'com', 'oli', 'org', 'gsi', 'pres'];
+    const principales = orden.map((id) => byId[id]);
+    function recordar() { if (hover) return; activo = (activo + 1) % principales.length; iluminar(principales[activo]); }
+
+    // Pasar el ratón (o enfocar con teclado): foco + ficha con el detalle
+    nodos.forEach((n) => {
+      if (!n.det) return;
+      const entrar = () => {
+        hover = n; g.classList.add('foco'); iluminar(n);
+        ficha.innerHTML = (n.foto ? `<img src="assets/${n.foto}.jpg" alt="">` : '') + `<b>${n.n}</b><small>${n.s || ''}</small><p>${n.det}</p>`;
+        // debajo del nodo (o encima si no cabe), sin tapar las aristas hacia el centro
+        const W = g.clientWidth, H = g.clientHeight, alto = n.el.offsetHeight, fh = ficha.offsetHeight || 120;
+        const fx = Math.min(W - 270, Math.max(0, n.px - 130));
+        const half = n.el.firstChild.offsetHeight / 2;
+        const abajo = n.py - half + alto + 10;
+        const fy = abajo + fh > H + 40 ? n.py - half - fh - 12 : abajo;
+        ficha.style.transform = `translate(${fx}px, ${fy}px)`;
+        ficha.classList.add('on');
+      };
+      const salir = () => { hover = null; g.classList.remove('foco'); ficha.classList.remove('on'); iluminar(null); };
+      n.el.addEventListener('mouseenter', entrar); n.el.addEventListener('focus', entrar);
+      n.el.addEventListener('mouseleave', salir); n.el.addEventListener('blur', salir);
+    });
+
+    new IntersectionObserver((es, o) => {
+      if (es[0].isIntersecting) {
+        o.disconnect(); g.classList.add('visible'); visibleDesde = performance.now();
+        if (!reduceMotion) setTimeout(() => { recordar(); setInterval(recordar, 2600); }, 2200);
+      }
+    }, { threshold: .25 }).observe(g);
+  })();
+  /* ---------- Proyectos: entrada escalonada ---------- */
+  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); es[0].target.classList.add('visible'); } }, { threshold: .15 })
+    .observe(document.getElementById('proy-grid'));
+  /* ---------- Contacto: copiar correo y redactar el mensaje ---------- */
+  document.querySelectorAll('[data-copiar]').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copiar); b.textContent = 'copiado ✓'; }
+    catch { b.textContent = 'cópialo a mano'; }
+    b.classList.add('hecho');
+    setTimeout(() => { b.textContent = 'copy()'; b.classList.remove('hecho'); }, 2000);
+  }));
+  document.getElementById('form-contacto').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target), nombre = f.get('nombre').trim();
+    const asunto = 'Contacto desde tu web' + (nombre ? ' · ' + nombre : '');
+    const cuerpo = f.get('mensaje').trim() + (nombre ? '\n\n— ' + nombre : '');
+    location.href = 'mailto:flavia.8.1997@gmail.com?subject=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(cuerpo);
+  });
+
+  /* ---------- Menú móvil y vídeo CV ---------- */
+  const menu = document.getElementById('menu'), menuBtn = document.querySelector('.menu-btn');
+  const cerrarMenu = () => { menu.classList.remove('abierto'); menuBtn.setAttribute('aria-expanded', 'false'); };
+  menuBtn.addEventListener('click', () => { const ab = menu.classList.toggle('abierto'); menuBtn.setAttribute('aria-expanded', ab); });
+  menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', cerrarMenu));
+  const dlg = document.getElementById('video-dlg'), vid = dlg.querySelector('video');
+  document.getElementById('abrir-video').addEventListener('click', (e) => { e.preventDefault(); dlg.showModal(); vid.play().catch(() => {}); });
+  dlg.querySelector('.cerrar').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', () => vid.pause());
+  if (location.hash === '#video') { dlg.showModal(); }
+</script>
+</body>
+</html>

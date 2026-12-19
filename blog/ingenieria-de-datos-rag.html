@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Flavia Buitrón Canales">
+<meta name="theme-color" content="#6D2335">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236D2335'/%3E%3Ctext x='32' y='43' font-family='Arial' font-weight='700' font-size='30' text-anchor='middle' fill='%23fff'%3EFB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../shared.css">
+<link rel="stylesheet" href="blog.css">
+<script src="../shared.js"></script>
+<title>Un RAG es, sobre todo, un pipeline de datos · Flavia Buitrón</title>
+<meta name="description" content="Las fases de datos detrás de un chatbot con RAG: ingesta, limpieza, chunking, embeddings, indexado, actualización y evaluación.">
+<meta property="og:title" content="Un RAG es, sobre todo, un pipeline de datos">
+<meta property="og:type" content="article">
+</head>
+<body>
+<nav class="nav">
+  <a class="marca" href="../">flavia<span>_agent</span></a>
+  <a class="item" href="../#proyectos">Proyectos</a>
+  <a class="item" href="./">Blog</a>
+  <a class="item" href="../#contacto">Contacto</a>
+  <button class="tema" type="button">Modo claro</button>
+</nav>
+<main>
+<article class="articulo">
+  <header class="blog-cab" style="padding-bottom:0">
+    <a class="ruta" href="./">← blog</a>
+  </header>
+  <p class="meta">20 dic 2026 · 7 min de lectura · ingeniería de datos · RAG</p>
+  <h1>Un RAG es, sobre todo, un pipeline de datos</h1>
+  <p class="entradilla">Cuando un chatbot con RAG responde mal, lo primero que se nos ocurre es cambiar de modelo. Casi nunca es eso. En mi experiencia, los fallos suelen venir de antes: de cómo se recogen, limpian, trocean e indexan los documentos. Es decir, de ingeniería de datos.</p>
+
+  <p>RAG (<em>Retrieval-Augmented Generation</em>) es una idea sencilla: antes de que el modelo de lenguaje responda, se buscan en una base de conocimiento los fragmentos más relevantes para la pregunta y se le pasan como contexto. Así el modelo responde con información concreta y actualizada, y puede citar de dónde la saca, en vez de inventársela.</p>
+  <p>La parte de "generación" es la que se ve. Pero la parte de "recuperación" se apoya en un pipeline de datos completo, con las mismas preguntas que cualquier otro: de dónde vienen los datos, cómo se transforman, dónde se guardan, cada cuánto se actualizan y cómo sabemos si la calidad es buena.</p>
+
+  <div class="pipeline" role="img" aria-label="Fases del pipeline de un RAG">
+    <span class="fase">Fuera de línea · preparar el conocimiento</span>
+    <div><b>1. Ingesta</b>webs, PDF, Word, FAQ</div>
+    <div><b>2. Limpieza</b>texto útil y metadatos</div>
+    <div><b>3. Chunking</b>fragmentos con sentido</div>
+    <div><b>4. Embeddings</b>texto → vectores, y al índice</div>
+    <span class="fase">En línea · en cada pregunta</span>
+    <div><b>5. Búsqueda</b>vecinos más cercanos</div>
+    <div><b>6. Contexto</b>los k mejores fragmentos</div>
+    <div><b>7. Generación</b>el LLM responde y cita</div>
+    <div><b>8. Evaluación</b>¿acierta? ¿se inventa algo?</div>
+  </div>
+  <p class="pie-fig">// las cuatro primeras fases son un ETL clásico; las cuatro últimas, su consumo en tiempo real</p>
+
+  <h2><code>01</code>Ingesta: saber qué entra</h2>
+  <p>El conocimiento de una organización está repartido en webs, PDF, documentos de Word, hojas de cálculo y preguntas frecuentes que alguien mantiene a mano. Cada fuente tiene su formato y su ritmo de cambio. Para la página de becas de una universidad no vale lo mismo que para una normativa que cambia una vez al año.</p>
+  <p>Por eso conviene tratar cada fuente como en cualquier pipeline: con un conector, un registro de cuándo se leyó por última vez y un identificador estable para cada documento. Sin eso, después es imposible saber de dónde salió una respuesta o qué hay que reindexar cuando algo cambia.</p>
+
+  <h2><code>02</code>Limpieza: basura dentro, basura fuera</h2>
+  <p>Una web convertida a texto arrastra menús, pies de página, avisos de cookies y botones. Un PDF puede traer cabeceras repetidas en cada página o tablas desordenadas. Si todo eso llega al índice, el buscador recupera ruido y el modelo responde con ruido.</p>
+  <p>Aquí el trabajo es el de siempre: quitar lo que no aporta, normalizar el formato, eliminar duplicados y, sobre todo, <strong>guardar metadatos</strong>, como la fuente, la fecha, la sección o el público al que va dirigido. Los metadatos permiten filtrar antes de buscar (por ejemplo, solo documentos de este curso) y mostrar la fuente al usuario.</p>
+
+  <h2><code>03</code>Chunking: la decisión que más se nota</h2>
+  <p>Los documentos se dividen en fragmentos (<em>chunks</em>) porque el buscador compara la pregunta con trozos de texto, no con documentos enteros. El tamaño importa muchísimo:</p>
+  <ul>
+    <li><strong>Fragmentos demasiado grandes:</strong> mezclan varios temas, la búsqueda pierde precisión y se gasta contexto del modelo en texto irrelevante.</li>
+    <li><strong>Fragmentos demasiado pequeños:</strong> pierden el contexto. Una frase como "el plazo es de 10 días" no sirve si no se sabe de qué trámite habla.</li>
+  </ul>
+  <p>Lo que mejor funciona suele ser respetar la estructura del documento (títulos, secciones, pares pregunta-respuesta de una FAQ) y dejar un pequeño solapamiento entre fragmentos consecutivos. Un ejemplo mínimo en Python:</p>
+<pre><span class="k">def</span> trocear(texto, tam=800, solape=120):
+    <span class="c"># divide por párrafos y agrupa hasta ~tam caracteres,</span>
+    <span class="c"># repitiendo el final de un chunk al principio del siguiente</span>
+    parrafos = [p.strip() <span class="k">for</span> p <span class="k">in</span> texto.split(<span class="k">"\n\n"</span>) <span class="k">if</span> p.strip()]
+    chunks, actual = [], <span class="k">""</span>
+    <span class="k">for</span> p <span class="k">in</span> parrafos:
+        <span class="k">if</span> actual <span class="k">and</span> len(actual) + len(p) &gt; tam:
+            chunks.append(actual)
+            actual = actual[-solape:]
+        actual = (actual + <span class="k">"\n\n"</span> + p).strip()
+    <span class="k">if</span> actual:
+        chunks.append(actual)
+    <span class="k">return</span> chunks</pre>
+  <p>No hay un tamaño mágico. Hay que probar con preguntas reales y medir.</p>
+
+  <h2><code>04</code>Embeddings e índice: el almacén</h2>
+  <p>Cada fragmento se convierte en un <em>embedding</em>: un vector de números que representa su significado, de forma que textos parecidos quedan cerca. Esos vectores se guardan en un índice vectorial que permite buscar rápido los más cercanos a la pregunta.</p>
+  <p>Desde el punto de vista de datos, el índice es un almacén más, con sus propias reglas. Todos los vectores deben generarse con el <strong>mismo modelo de embeddings</strong>: si se cambia de modelo, hay que reindexarlo todo. Y cada vector debe llevar su metadato y el identificador de su documento de origen, para poder borrarlo o actualizarlo.</p>
+  <p>Hoy muchas plataformas ofrecen este paso como servicio: subes los documentos y ellas trocean, vectorizan e indexan. Es lo que usamos en el asistente de la escuela en el que trabajo, con la búsqueda de archivos integrada de Gemini. Ahorra mucho trabajo, pero no elimina las decisiones: qué documentos subes, en qué estado y cómo los mantienes al día sigue siendo cosa tuya.</p>
+
+  <h2><code>05</code>Actualización: el conocimiento caduca</h2>
+  <p>Un RAG con datos viejos es peor que no tener RAG, porque responde con seguridad y con fuentes… equivocadas. Si cambian los plazos de matrícula y el índice no se entera, el asistente da una fecha incorrecta con una cita que parece fiable.</p>
+  <p>La solución es la de cualquier pipeline incremental: detectar qué documentos han cambiado (por fecha o por <em>hash</em> del contenido), reprocesar solo esos, borrar los fragmentos antiguos y programar la tarea con la frecuencia que pida cada fuente.</p>
+
+  <h2><code>06</code>Evaluación: medir antes de opinar</h2>
+  <p>"Parece que responde bien" no es una métrica. Para evaluar un RAG conviene separar sus dos mitades:</p>
+  <ol>
+    <li><strong>Recuperación:</strong> con un conjunto de preguntas reales y el fragmento que debería encontrarse para cada una, se mide cuántas veces aparece entre los primeros resultados.</li>
+    <li><strong>Generación:</strong> se comprueba si la respuesta es correcta, si se basa solo en el contexto recuperado (sin inventar) y si dice "no lo sé" cuando la información no está.</li>
+  </ol>
+  <p>Separar las dos partes dice dónde está el problema. Si el fragmento correcto no se recupera, ningún modelo lo va a arreglar: hay que volver a la limpieza o al chunking.</p>
+  <div class="nota">En los asistentes para entornos educativos también evaluamos la ética: que el asistente se presente como una IA, que no dé información que no le corresponde y que sepa derivar a una persona. Son requisitos que también se miden.</div>
+
+  <h2>En resumen</h2>
+  <p>Un RAG es una aplicación de IA, pero su calidad se decide en el pipeline de datos: qué entra, cómo se limpia, cómo se trocea, cómo se indexa, cómo se mantiene al día y cómo se mide. Por eso me parece uno de los mejores puntos de encuentro entre la ingeniería de datos y la IA, y es justo donde quiero seguir trabajando.</p>
+  <p>Si quieres verlo en acción, en la <a href="../#agente">portada</a> hay un agente que simula este proceso: cada pregunta recupera tres fragmentos con su puntuación antes de responder.</p>
+
+  <div class="firma">
+    <img src="../assets/flavia.jpg" alt="">
+    <div><b>Flavia Buitrón Canales</b><small>Ingeniería en Sistemas de Datos · ETSIT-UPM</small></div>
+  </div>
+</article>
+</main>
+<footer class="wrap pie"><span>© 2026 Flavia Buitrón Canales · Madrid</span><span><a href="../">← volver a la portada</a></span></footer>
+</body>
+</html>
